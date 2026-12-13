@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validDate,localDate,localTime,isoWeekday,slotsForDate,eligibleWaiter,overlapping} from '../lib/time.mjs';
+const settings={opening_time:'10:00',closing_time:'19:00',closed_weekdays:[0]};
+const service={id:'manicure',duration_minutes:60};
+const now=new Date('2026-12-13T09:00:00Z');
+test('Europe/Istanbul conversion preserves local day',()=>{assert.equal(localDate('2026-12-14T07:00:00.000Z'),'2026-12-14');assert.equal(localTime('2026-12-14T07:00:00.000Z'),'10:00');});
+test('closed Sunday has zero available slots',()=>{assert.equal(isoWeekday('2026-12-13'),0);assert.equal(slotsForDate(service,settings,'2026-12-13',[],now).length,0);});
+test('service duration respects closing time',()=>{const slots=slotsForDate(service,settings,'2026-12-14',[],now);assert.equal(slots[0].time,'10:00');assert.equal(slots.at(-1).time,'18:00');});
+test('overlapping appointments block every overlapping time slot',()=>{const bookings=[{starts_at:'2026-12-14T08:00:00.000Z',ends_at:'2026-12-14T09:00:00.000Z',status:'confirmed'}];const slots=slotsForDate(service,settings,'2026-12-14',bookings,now);assert.equal(slots.some(x=>x.time==='10:30'),false);assert.equal(slots.some(x=>x.time==='11:00'),false);assert.equal(slots.some(x=>x.time==='11:30'),false);assert.equal(slots.some(x=>x.time==='12:00'),true);});
+test('canceled bookings do not block slots',()=>{const bookings=[{starts_at:'2026-12-14T08:00:00.000Z',ends_at:'2026-12-14T09:00:00.000Z',status:'cancelled'}];const slots=slotsForDate(service,settings,'2026-12-14',bookings,now);assert.equal(slots.some(x=>x.time==='11:00'),true);});
+test('waitlist matches same date, service, start-time range',()=>{const app={service_id:'manicure',starts_at:'2026-12-14T12:00:00.000Z'};const w={service_id:'manicure',preferred_date:'2026-12-14',time_from:'14:00',time_to:'16:00',status:'waiting'};assert.equal(eligibleWaiter(w,app),true);assert.equal(eligibleWaiter({...w,time_from:'16:00'},app),false);assert.equal(eligibleWaiter({...w,service_id:'haircut'},app),false);});
+test('touching times are not overlapping',()=>{assert.equal(overlapping('2026-12-14T07:00:00Z','2026-12-14T08:00:00Z','2026-12-14T08:00:00Z','2026-12-14T09:00:00Z'),false);});
+test('date validation rejects malformed date strings',()=>{assert.equal(validDate('14-12-2026'),false);assert.equal(validDate('2026-12-14'),true);assert.equal(validDate('2026-02-31'),false);});

@@ -1,0 +1,57 @@
+{
+  "name": "SlotFlow - 02 Cancellation Offer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "slotflow-offer",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "id": "1446c1db-f16f-4a20-8b9e-044d6e0adbce",
+      "name": "Offer Webhook",
+      "webhookId": "7de961bd-3d40-4c29-9df2-8e53e24d3153"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.customer_email }}",
+        "subject": "SlotFlow | Sizin için bir randevu açıldı",
+        "message": "=Merhaba {{ $json.body.customer_name }},\\nBekleme listesine uygun bir saat açıldı!\\nHizmet: {{ $json.body.service }}\\nTarih (UTC): {{ $json.body.starts_at }}\\n15 dakika içinde teklifinizi kabul edin: {{ $json.body.offer_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        300
+      ],
+      "id": "0bfb2995-7b88-4775-b03b-d8026223d7d1",
+      "name": "Send Offer Email"
+    }
+  ],
+  "connections": {
+    "Offer Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Offer Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,109 @@
+{
+  "name": "SlotFlow - 01 Booking And Reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "slotflow-booking",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "id": "ca83a619-ec98-4945-8209-d3b90a806ed9",
+      "name": "Booking Webhook",
+      "webhookId": "aca116a1-bff6-408e-8e7c-12f0c13fbb0c"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.customer_email }}",
+        "subject": "SlotFlow | Randevunuz onaylandı",
+        "message": "=Merhaba {{ $json.body.customer_name }},\\n\\nRandevunuz oluşturuldu. Hizmet: {{ $json.body.service }}\\nTarih (UTC): {{ $json.body.starts_at }}\\nRandevu iptali: {{ $json.body.cancel_url }}\\n\\nSlotFlow",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        300
+      ],
+      "id": "7d7594c2-7e82-431f-a839-ba32deb83404",
+      "name": "Send Confirmation"
+    },
+    {
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ $(\"Booking Webhook\").item.json.body.remind_at }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        300
+      ],
+      "id": "19bd6ff7-5be3-458e-8d8a-4b07bc24905d",
+      "name": "Wait Until Reminder Time"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Booking Webhook\").item.json.body.customer_email }}",
+        "subject": "SlotFlow | Randevunuz yaklaşıyor",
+        "message": "=Merhaba {{ $(\"Booking Webhook\").item.json.body.customer_name }},\\nYarın için bir SlotFlow randevunuz var.\\nTarih (UTC): {{ $(\"Booking Webhook\").item.json.body.starts_at }}\\nİptal: {{ $(\"Booking Webhook\").item.json.body.cancel_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        890,
+        300
+      ],
+      "id": "1110ded8-6a12-4c82-95ba-31ee4b2166d8",
+      "name": "Send Reminder"
+    }
+  ],
+  "connections": {
+    "Booking Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Wait Until Reminder Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Until Reminder Time": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}
